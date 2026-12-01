@@ -119,7 +119,7 @@ __global__ void reluKernel(int numElements, const float *a, float *o) {
 }
 
 __global__ void ReluGradient(int numElements, const float *a, const float *g, float *o) {
-  int idx = blockIdx.x + blockDim.x + threadIdx.x;
+  int idx = blockIdx.x * blockDim.x + threadIdx.x;
   if (idx < numElements) {
     o[idx] = (a[idx] > 0) ? g[idx] : 0;
   }
@@ -156,7 +156,7 @@ int DLGpuArraySet(DLArrayHandle arr, float value) { /* TODO: Your code here */
     number_of_threads = number_of_threads * arr->shape[i];
   }
   float *data = (float *)arr->data;
-  int blocks = (n + threads_per_block -1) / threads_per_block;
+  int blocks = (number_of_threads + threads_per_block - 1) / threads_per_block;
   ArraySetKernel<<<blocks, threads_per_block>>>(number_of_threads, data, value);
   return 0;
 }
@@ -186,7 +186,7 @@ int DLGpuReduceSumAxisZero(const DLArrayHandle input, DLArrayHandle output) {
 
   index_t input_n = 1, output_n = 1;
   for (int i=0; i<input->ndim; i++) {
-    input_n *= input->shape[i]
+    input_n *= input->shape[i];
   }
 
   for (int i=0; i<output->ndim; i++) {
@@ -214,7 +214,7 @@ int DLGpuMatrixElementwiseAdd(const DLArrayHandle matA,
 
   int threads_per_block = 512;
   int n_blocks = (n + threads_per_block - 1) / threads_per_block;
-  MatrixElementWiseAdd<<<n_blocks, threads_per_block>>>(number_of_threads, matA_data, matB_data, output_data);
+  MatrixElementWiseAdd<<<n_blocks, threads_per_block>>>(n, matA_data, matB_data, output_data);
   return 0;
 }
 
@@ -229,7 +229,7 @@ int DLGpuMatrixElementwiseAddByConst(const DLArrayHandle input, float val,
   float *output_data = (float *)output->data;
   int threads_per_block = 512;
   int n_blocks = (n + threads_per_block - 1)/threads_per_block;
-  MatrixElementWiseAddByConst<<<n_blocks, threads_per_block>>>(number_of_threads, input_data, val, output_data);
+  MatrixElementWiseAddByConst<<<n_blocks, threads_per_block>>>(n, input_data, val, output_data);
   return 0;
 }
 
@@ -273,7 +273,7 @@ int DLGpuMatrixMultiply(const DLArrayHandle matA, bool transposeA,
   // Hint: use cublas
   // cublas assume matrix is column major
   cublasHandle_t handle;
-  cublasStatus_t stat = cublasCreat e(&handle);
+  cublasStatus_t stat = cublasCreate(&handle);
   if (stat != CUBLAS_STATUS_SUCCESS) 
     printf("CUBLAS initialization failed\n");
 
@@ -282,7 +282,7 @@ int DLGpuMatrixMultiply(const DLArrayHandle matA, bool transposeA,
   float *matC_data = (float *)matC->data;
 
   cublasOperation_t transa = transposeA ? CUBLAS_OP_T : CUBLAS_OP_N;
-  cublasOperation_t transb = trasnposeB ? CUBLAS_OP_T : CUBLAS_OP_N;
+  cublasOperation_t transb = transposeB ? CUBLAS_OP_T : CUBLAS_OP_N;
 
   int m = transposeB ?  matB->shape[0] : matB->shape[1];
   int n = transposeA ? matA->shape[1] : matA->shape[0];

@@ -194,7 +194,7 @@ class MulOp(Op):
     def compute(self, node, input_vals, output_val, use_numpy=True):
         assert len(input_vals) == 2
         if use_numpy:
-            output_val = input_vals[0] * input_vals[1]
+            output_val[:] = input_vals[0] * input_vals[1]
         else:
             if input_vals[0].shape == input_vals[1].shape:
                 gpu_op.matrix_elementwise_multiply(
@@ -562,7 +562,6 @@ class ReluGradientOp(Op):
             # heaviside function, 0.5 at x=0
             output_val[:] = (np.sign(input_vals[0]) + 1) * 0.5 * input_vals[1]
         else:
-            print(input_vals[0], "\n\n", input_vals[1])
             gpu_op.relu_gradient(input_vals[0], input_vals[1], output_val)
 
     def gradient(self, node, output_grad):
@@ -626,7 +625,7 @@ class Executor(object):
         """TODO: Your code here"""
         self.node_to_shape_map = dict(feed_shapes)
         for node in self.topo_order:
-            if node not in self.node_to_shape_map:
+            if node in self.node_to_shape_map:
                 continue
                 # node_input_shapes = []
                 # for input_node in node.inputs:

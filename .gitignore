@@ -76,3 +76,5 @@ caches/
 # Metals (Scala language server) artifacts
 .metals/
 .bloop/
+# assignment5 native library build output
+src/assignment5/build/
